@@ -1,32 +1,44 @@
 # agent-harness-v1test
 
-一个无状态的 Python 3.12 示例。每次调用 `agent.invoke(message)` 只向运行平台的 `llm.chat` 传入当前消息一次，直接返回回答文本。空输入会被拒绝，调用异常原样抛出。没有记忆、历史拼接、压缩或自动重试。
+一个无状态的 Python 3.12 文本智能体示例。仓库名沿用初版，当前示例发布为 **v2**。入口 `agent:invoke` 直接接收请求字典，返回回答字典。
+
+## 一轮问答
+
+**请求**
+
+```json
+{
+  "session_id": "meeting-1",
+  "turn_id": "turn-1",
+  "input": {"text": "二加二是多少？"}
+}
+```
+
+**响应示例**
+
+```json
+{"output": {"text": "四"}}
+```
+
+每次新提问更换 `turn_id`，同一会话保持 `session_id`。仅支持上述文本字段，所有值均为非空字符串。请省略预留的音频和视频字段。
+
+```text
+Runner → agent.invoke(request) → llm.chat(input.text) → output.text
+```
+
+每个有效请求只调用一次 SDK。会话和轮次编号不拼入问题。无记忆、无上下文压缩、无自动重试。无效输入在模型调用前被拒绝，模型调用异常向运行平台传递。
 
 ## 两种交付方式
 
-| 来源 | 部署配置 |
-| --- | --- |
-| Git | `https://github.com/shifuyoubanfa/agent-harness-v1test.git`，构建目录为仓库根目录，使用 `Dockerfile` |
-| 容器镜像 | `ghcr.io/shifuyoubanfa/agent-harness-v1test:v1`，支持 Linux AMD64 和 ARM64 |
+| 来源 | 配置 |
+|---|---|
+| Git | `https://github.com/shifuyoubanfa/agent-harness-v1test.git`，分支 `main`，根目录 `Dockerfile` |
+| 已有镜像 | `ghcr.io/shifuyoubanfa/agent-harness-v1test:v2`，支持 Linux AMD64 和 ARM64 |
 
-部署时二选一。需要复现某次发布时，固定 Git 提交号，或按对应的 `sha-<完整提交号>` 标签取得镜像摘要，再用摘要部署。
+两种方式都使用 `/app/agent.py` 和入口 `agent:invoke`。原始镜像使用非 root 用户。运行平台负责加载函数并提供 `from agentbox import llm` 和 `llm.chat(message: str) -> str`。原始镜像不包含 HTTP 服务、SDK 或模型凭据，单独启动镜像不会自动提供问答接口。
 
-## 运行约定
+## 测试与版本
 
-原始镜像在 `/app/agent.py` 提供函数，使用非 root 用户，不含 HTTP 服务、平台 SDK 或模型密钥。平台在二次构建时加入 Runner 和 SDK，将 `/app` 与 SDK 目录加入 Python 模块搜索路径，并将启动入口设为 Runner。
+在仓库根目录运行 `python3.12 -B -m unittest discover -s tests -v`。测试使用模拟 SDK，无需模型账户。
 
-```text
-Runner → agent.invoke(message) → agentbox.llm.chat(message) → 受控代理 → 模型
-```
-
-Runner 传入非空字符串。SDK 提供 `from agentbox import llm` 和 `llm.chat(message: str) -> str`。由沙箱外的代理管理模型访问凭据。
-
-## 本地检查
-
-```sh
-python3 -B -m unittest discover -s tests -v
-docker build -t agent-harness-v1test:local .
-docker run --rm --network none agent-harness-v1test:local python -c 'from agent import invoke; assert callable(invoke)'
-```
-
-单元测试使用模拟 SDK，不调用付费服务。仓库的发布工作流会在主分支构建文件发生变化时运行。每次发布生成一个按提交号命名的标签，并更新 `v1`。
+GitHub Actions 在主分支相关文件变化时运行测试，通过后发布 `v2` 和 `sha-<完整提交号>`。固定版本时请使用完整 Git 提交号或镜像摘要。旧的 `v1` 镜像保留字符串接口，结构化调用请使用 `v2`。

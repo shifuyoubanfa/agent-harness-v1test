@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - name: Test the single-call contract
+      - name: Test the structured text contract
         run: python3 -B -m unittest discover -s tests -v
       - name: Build and publish the base image
         env:
@@ -35,5 +35,5 @@ jobs:
           docker buildx build --platform linux/amd64,linux/arm64 \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --tag "$image:sha-$GITHUB_SHA" --tag "$image:v1" --push .
+            --tag "$image:sha-$GITHUB_SHA" --tag "$image:v2" --push .
           docker buildx imagetools inspect "$image:sha-$GITHUB_SHA"
