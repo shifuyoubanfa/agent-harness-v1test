@@ -22,7 +22,7 @@ def invoke(request: dict) -> dict:
     if not isinstance(payload, dict) or payload.keys() != {"text"} or not _has_text(payload["text"]):
         raise ValueError("expected non-empty input.text only")
 
-    from agentbox import llm
+    from agentbox_sdk import llm
 
     reply = llm.chat(payload["text"])
     if not _has_text(reply):

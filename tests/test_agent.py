@@ -12,10 +12,10 @@ def request(text, turn="turn-1"):
 
 class HarnessTest(unittest.TestCase):
     def setUp(self):
-        sdk = ModuleType("agentbox")
+        sdk = ModuleType("agentbox_sdk")
         sdk.llm = Mock()
         self.chat = sdk.llm.chat
-        self.enterContext(patch.dict(sys.modules, {"agentbox": sdk}))
+        self.enterContext(patch.dict(sys.modules, {"agentbox_sdk": sdk}))
 
     def test_structured_turns_send_only_current_text(self):
         self.chat.side_effect = ["四", "  蓝色。  "]
